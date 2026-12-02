@@ -26,10 +26,10 @@ Picks are committed to this repository before each draw (git history is the time
 
 | method | draws | grids | main hits/grid | triplets+ | any prize |
 |---|---|---|---|---|---|
-| nox | 2 | 4 | 0.750 | 0 | 1 |
-| random | 2 | 4 | 0.500 | 0 | 0 |
-| hot | 2 | 4 | 0.750 | 0 | 1 |
-| cold | 2 | 4 | 0.500 | 0 | 1 |
+| nox | 3 | 6 | 0.500 | 0 | 1 |
+| random | 3 | 6 | 0.333 | 0 | 0 |
+| hot | 3 | 6 | 0.833 | 0 | 1 |
+| cold | 3 | 6 | 0.500 | 0 | 1 |
 
 ## Draws
 
@@ -45,17 +45,17 @@ registered 2026-12-02T04:57 UTC
 - cold grid 1: 15 20 21 22 32 + 1 4
 - cold grid 2: 1 11 33 36 50 + 3 7
 
-### 2026-12-01 - waiting for the official result
+### 2026-12-01 - result 10 14 15 17 23 + 8 12
 registered 2026-11-27T17:38 UTC
 
-- nox grid 1: 35 39 40 44 47 + 2 4
-- nox grid 2: 33 36 41 45 49 + 5 10
-- random grid 1: 5 7 22 31 36 + 8 12
-- random grid 2: 4 18 26 37 50 + 7 9
-- hot grid 1: 5 10 42 44 45 + 2 10
-- hot grid 2: 8 13 17 47 48 + 5 6
-- cold grid 1: 20 21 22 36 50 + 3 4
-- cold grid 2: 1 11 15 32 33 + 1 7
+- nox grid 1: 35 39 40 44 47 + 2 4 -> 0+0
+- nox grid 2: 33 36 41 45 49 + 5 10 -> 0+0
+- random grid 1: 5 7 22 31 36 + 8 12 -> 0+2
+- random grid 2: 4 18 26 37 50 + 7 9 -> 0+0
+- hot grid 1: 5 10 42 44 45 + 2 10 -> 1+0
+- hot grid 2: 8 13 17 47 48 + 5 6 -> 1+0
+- cold grid 1: 20 21 22 36 50 + 3 4 -> 0+0
+- cold grid 2: 1 11 15 32 33 + 1 7 -> 1+0
 
 ### 2026-11-27 - result 12 17 26 34 38 + 5 9
 registered 2026-11-24T19:04 UTC
