@@ -1,13 +1,14 @@
 """NØX Lab - task specifications, reference solutions, test corpora, planted failures.
-Corpus version: lab-v4 (v2: aliasing check + scaling probe; v3: mutation tracking during execution + hash-collision probe;
-v4: exact output types, planted mutate-then-restore and large-input failures for every task, per-mutant verdicts, probes also run on the reference). Everything here is deterministic (seeded)."""
+Corpus version: lab-v4.2 (v2: aliasing check + scaling probe; v3: mutation tracking during execution + hash-collision probe;
+v4: exact output types, planted mutate-then-restore and large-input failures for every task, per-mutant verdicts, probes also run on the reference;
+v4.2: hand-written expected outputs, one planted failure per task that only the held-out layer can reject, first failing input per planted failure). Everything here is deterministic (seeded)."""
 import inspect
 import re
 import itertools
 import random
 from collections import Counter
 
-VERSION = "lab-v4"
+VERSION = "lab-v4.2"
 
 
 def _tiny_lists(length, alphabet):
@@ -470,5 +471,46 @@ for _name, _spec in SPECS.items():
         _muts["mutates_then_restores_input"] = _src + _RESTORE
     _muts["wrong_for_large_inputs"] = _src + _LARGE
     _spec["mutants"] = _muts
+
+# lab-v4.2: one planted failure per task that passes L1 and L2 and is wrong only on a property the held-out layer L3 targets.
+# Tasks that already had such a plant (dedupe, count pairs, next permutation) are left as they are.
+_L3_ONLY = {
+    "sort_ints": ("mishandles_values_beyond_2_pow_40", None,
+                  "def solve(xs):\n    return sorted(xs, key=lambda v: v if abs(v) < 2**40 else 0)\n"),
+    "merge_intervals": ("fails_on_ten_or_more_identical_intervals", "_ref",
+                        "\n\ndef solve(iv):\n    r = _ref(iv)\n    if len(iv) >= 10 and all(x == iv[0] for x in iv):\n        return r + r\n    return r\n"),
+    "max_circular_subarray": ("wrong_for_long_all_negative_lists", "_ref",
+                              "\n\ndef solve(xs):\n    r = _ref(xs)\n    if len(xs) >= 100 and max(xs) < 0:\n        return r - 1\n    return r\n"),
+    "split_csv_line": ("drops_last_field_on_very_wide_lines", "_ref",
+                       "\n\ndef solve(line):\n    r = _ref(line)\n    return r[:-1] if len(r) >= 500 else r\n"),
+}
+for _name, (_mname, _needs_ref, _body) in _L3_ONLY.items():
+    _src = _PURE_REF.get(_name) or re.sub(r"^def \w+\(", "def _ref(", inspect.getsource(SPECS[_name]["ref"]), count=1)
+    _muts = dict(SPECS[_name]["mutants"])
+    _muts[_mname] = (_src + _body) if _needs_ref else _body
+    SPECS[_name]["mutants"] = _muts
+
+# lab-v4.2: hand-written expected outputs. They are computed by hand, NOT by the reference: they are checked against the reference
+# (a disagreement stops the publication) and run against every candidate, so a reading of the task shared with the reference shows up.
+GOLDEN = {
+    "sort_ints": [(([3, 1, 2],), [1, 2, 3]), (([-1, -1, 0],), [-1, -1, 0]), (([5],), [5]), (([2, 2, 1, 1],), [1, 1, 2, 2]), (([10, -10, 0],), [-10, 0, 10])],
+    "dedupe_keep_first": [(([1, 2, 1, 3, 2],), [1, 2, 3]), (([5, 5, 5],), [5]), (([],), []), (([3, -3, 3],), [3, -3]), (([0, 1, 0, 1],), [0, 1])],
+    "merge_intervals": [
+        (([[1, 3], [2, 6], [8, 10], [15, 18]],), [[1, 6], [8, 10], [15, 18]]),
+        (([[1, 3], [3, 5]],), [[1, 5]]),                      # touching at an endpoint merges
+        (([[1, 3], [4, 5]],), [[1, 3], [4, 5]]),              # adjacent integers do not touch
+        (([[4, 6], [0, 2], [2, 4]],), [[0, 6]]),              # a chain that only merges transitively
+        (([[1, 10], [2, 3]],), [[1, 10]]),
+        (([[-2, 0], [0, 3]],), [[-2, 3]]),
+        (([[5, 5], [5, 5], [5, 5]],), [[5, 5]]),
+    ],
+    "count_pairs_sum": [(([1, 1, 1], 2), 3), (([1, 2, 3], 4), 1), (([0, 0, 0, 0], 0), 6), (([5], 10), 0), (([-1, 1, 0], 0), 1), (([2, 2, 3, 3], 5), 4)],
+    "max_circular_subarray": [(([5, -3, 5],), 10), (([-3, -1, -2],), -1), (([1],), 1), (([3, -1, 2, -1],), 4), (([5, -100, 4, 3],), 12), (([0, 0, 0],), 0), (([-2, -3, -1],), -1)],
+    "split_csv_line": [(('a,b,c',), ['a', 'b', 'c']), (('',), ['']), ((',',), ['', '']), (('"a,b",c',), ['a,b', 'c']), (('"x""y"',), ['x"y']),
+                       (('a,"",b',), ['a', '', 'b']), (('" a ",b ',), [' a ', 'b '])],
+    "next_permutation": [(([1, 2, 3],), [1, 3, 2]), (([3, 2, 1],), [1, 2, 3]), (([1, 1, 5],), [1, 5, 1]), (([],), []), (([1, 3, 2],), [2, 1, 3]), (([2, 3, 1, 3, 3],), [2, 3, 3, 1, 3])],
+}
+for _name, _cases in GOLDEN.items():
+    SPECS[_name]["golden"] = _cases
 
 SPEC_ORDER = ["sort_ints", "max_circular_subarray", "split_csv_line", "dedupe_keep_first", "next_permutation", "merge_intervals", "count_pairs_sum"]
