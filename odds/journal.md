@@ -33,6 +33,18 @@ Picks are committed to this repository before each draw (git history is the time
 
 ## Draws
 
+### 2026-12-11 - waiting for the official result
+registered 2026-12-08T19:44 UTC
+
+- nox grid 1: 32 33 38 39 47 + 1 4
+- nox grid 2: 40 45 46 48 49 + 5 11
+- random grid 1: 8 17 24 28 33 + 1 5
+- random grid 2: 13 36 39 45 49 + 4 11
+- hot grid 1: 5 8 10 14 17 + 2 10
+- hot grid 2: 13 42 44 45 47 + 5 6
+- cold grid 1: 1 11 15 20 22 + 4 7
+- cold grid 2: 21 32 33 36 50 + 1 3
+
 ### 2026-12-08 - waiting for the official result
 registered 2026-12-05T06:50 UTC
 
