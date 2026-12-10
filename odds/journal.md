@@ -31,6 +31,13 @@ Picks are committed to this repository before each draw (git history is the time
 | hot | 5 | 10 | 0.600 | 0 | 1 |
 | cold | 5 | 10 | 0.800 | 0 | 3 |
 
+## Motifs des tirages (résumé)
+
+2000 tirages analysés. Verdict : conforme au hasard : rien d'anormal, tous les écarts restent ceux que des tirages équitables produisent. Détail complet : [patterns.md](patterns.md).
+
+- Numéro le plus sorti : 44 (230 fois pour 200 attendues) ; le moins sorti : 22 (159 fois).
+- Plus gros écart de tous les tests : « somme des numéros selon : année bissextile ou non », p = 0,006 (corrigé : 0,103).
+
 ## Draws
 
 ### 2026-12-11 - waiting for the official result
