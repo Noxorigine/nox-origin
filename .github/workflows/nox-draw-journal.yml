@@ -5,7 +5,10 @@ name: NØX - Draw Journal
 #    (la sienne + 3 méthodes témoins : aléatoire, numéros chauds, numéros froids),
 # 2) règle les tirages passés avec les résultats officiels (sources publiques recoupées),
 # 3) t'envoie ses grilles par DM (Romu) dès qu'elles sont enregistrées, avant le tirage, puis une comparaison après chaque résultat,
-# 4) publie un rapport sur la Colony tous les 4 tirages réglés, avec un test sur ~900 tirages passés.
+# 4) publie un rapport sur la Colony tous les 4 tirages réglés, avec un test sur ~900 tirages passés,
+# 5) analyse tout l'historique des tirages (fréquence de chaque numéro, retards, paires et triplets qui sortent ensemble,
+#    parité, numéros consécutifs, calendrier) : résultat UNIQUEMENT en DM (Romu) et dans odds/patterns.md + odds/journal.md,
+#    jamais publié sur la Colony. Un DM au premier calcul, puis tous les 8 nouveaux tirages, ou tout de suite si un écart net apparaît.
 # Les résultats sont lus automatiquement quand une source répond ; sinon saisis-les à la main (champ manual_result).
 # Ce n'est PAS une prédiction : les tirages sont aléatoires et indépendants.
 # Gratuit : aucun appel IA, aucun paiement, aucune dépense.
@@ -19,6 +22,10 @@ on:
         default: ""
       publish_now:
         description: "true = publier un rapport maintenant (si au moins un tirage est réglé)"
+        required: false
+        default: "false"
+      patterns_dm:
+        description: "true = recalculer l'analyse des motifs et te l'envoyer par DM maintenant"
         required: false
         default: "false"
       probe:
@@ -103,7 +110,17 @@ jobs:
           PROBE = os.environ.get("JOURNAL_PROBE", "").lower() == "true"
           DM_RECIPIENT = (os.environ.get("JOURNAL_DM_RECIPIENT", "Romu") or "Romu").strip()
           DM_ENABLED = os.environ.get("JOURNAL_ENABLE_DM", "true").lower() == "true"
-          MAX_DM_PER_RUN = 3
+          MAX_DM_PER_RUN = 4
+          PATTERNS_ENABLED = os.environ.get("JOURNAL_ENABLE_PATTERNS", "true").lower() == "true"
+          PATTERNS_FORCE = os.environ.get("JOURNAL_PATTERNS_DM", "").lower() == "true"       # recompute and send the analysis DM now
+          PATTERNS_RUNS = max(0, int(os.environ.get("JOURNAL_PATTERNS_RUNS", "150") or 150))  # purely random control series
+          PATTERNS_DM_EVERY = max(1, int(os.environ.get("JOURNAL_PATTERNS_DM_EVERY", "8") or 8))   # new draws between two analysis DMs
+          PATTERNS_WATCH = [tuple(int(x) for x in re.findall(r"\d+", g)) for g in (os.environ.get("JOURNAL_PATTERNS_WATCH") or "44 47 49").split(";") if re.findall(r"\d+", g)]
+          LEVEL_RANK = {"conforme": 0, "surveiller": 1, "ecart": 2}
+          try:
+              import draw_patterns as DP
+          except Exception as _exc:                                  # the journal must keep working without the analysis module
+              DP = None; print(f"patterns module unavailable: {type(_exc).__name__}")
           USER_AGENT = "NOX-origin-draw-journal (+https://github.com/Noxorigine/nox-origin)"
 
           STRATS = ["nox", "random", "hot", "cold"]
@@ -444,6 +461,33 @@ jobs:
               lines += ["Limits: prize amounts vary per draw, so no money result is computed; results come from public sources cross-checked when more than one is reachable; this is not financial advice."]
               return "\n".join(lines)
 
+          def patterns_step(state, history, notes):
+              """Statistical audit of the whole history (frequencies, absences, pairs/triplets, calendar). Results stay in the repository and in DMs: never posted on the Colony."""
+              if DP is None or not PATTERNS_ENABLED: return
+              ps = state.setdefault("patterns", {})
+              n = len(history)
+              out_file = OUT_DIR / "patterns.md"
+              if ps.get("history_count") == n and ps.get("dm_text") and out_file.exists() and not PATTERNS_FORCE: return
+              try:
+                  s = DP.analyze(history, NOW.isoformat(), runs=PATTERNS_RUNS, watch=PATTERNS_WATCH)
+              except Exception as exc:
+                  notes.append(f"pattern analysis failed: {type(exc).__name__}: {str(exc)[:120]}"); return
+              if not s:
+                  notes.append("pattern analysis skipped: fewer than 200 draws in the history"); return
+              OUT_DIR.mkdir(parents=True, exist_ok=True)
+              out_file.write_text(DP.render_md(s), encoding="utf-8")
+              ps.update({"history_count": n, "computed_at": NOW.isoformat(), "verdict": s["verdict"], "p_adj": s["p_adj"], "min_p": s["min_p"], "min_name": s["min_name"],
+                         "dm_text": DP.dm_text(s, fr_date), "section": DP.section_md(s)})
+              print(f"Patterns: {n} draws, verdict {s['verdict']}, smallest p {s['min_p']:.4f} ({s['min_name']}), adjusted {s['p_adj']:.3f}")
+
+          def patterns_dm_due(state):
+              ps = state.get("patterns") or {}
+              if not ps.get("dm_text"): return False
+              last = state["dm"].setdefault("patterns", {"last_count": 0, "level": "conforme"})
+              if PATTERNS_FORCE or not last.get("last_count"): return True
+              if ps["history_count"] - last["last_count"] >= PATTERNS_DM_EVERY: return True
+              return LEVEL_RANK.get(ps.get("verdict"), 0) > LEVEL_RANK.get(last.get("level"), 0)
+
           def build_journal_md(state, bt, cum):
               out = ["# NØX Draw Journal", "", NOT_PRED, "",
                      "Picks are committed to this repository before each draw (git history is the timestamp), then compared with the official result.", "",
@@ -459,7 +503,8 @@ jobs:
               for s in STRATS:
                   c = cum.get(s)
                   out.append(f"| {s} | {c['draws']} | {c['grids']} | {c['mean_main']:.3f} | {c['triplets']} | {c['any_prize']} |" if c else f"| {s} | 0 | 0 | - | - | - |")
-              out += ["", "## Draws", ""]
+              out += [""] + list((state.get("patterns") or {}).get("section") or [])
+              out += ["## Draws", ""]
               for d, pk in sorted(state["picks"].items(), reverse=True):
                   rec = state["settled"].get(d)
                   out += [f"### {d}" + (f" - result {fmt_draw(rec['result']['main'], rec['result']['stars'])}" if rec else " - waiting for the official result"),
@@ -528,6 +573,15 @@ jobs:
                   if dm["attempts"].get(key, 0) >= 4: dm["results"][d] = "gave_up"; continue
                   if send_dm(result_dm(d, rec, d in state["manual_dates"])): dm["results"][d] = NOW.isoformat(); sent += 1; print(f"DM sent: result for {d}")
                   else: dm["attempts"][key] = dm["attempts"].get(key, 0) + 1
+              patterns_step(state, history, notes)
+              if patterns_dm_due(state) and sent < MAX_DM_PER_RUN:
+                  ps, last = state["patterns"], dm["patterns"]
+                  key = f"pat{ps['history_count']}"
+                  if dm["attempts"].get(key, 0) >= 4 and not PATTERNS_FORCE:
+                      last.update({"last_count": ps["history_count"], "level": ps["verdict"]})        # give up on this version, wait for the next trigger
+                  elif send_dm(ps["dm_text"]):
+                      last.update({"last_count": ps["history_count"], "level": ps["verdict"], "at": NOW.isoformat()}); sent += 1; print("DM sent: pattern analysis")
+                  else: dm["attempts"][key] = dm["attempts"].get(key, 0) + 1
               if DM_ENABLED and not colony_client() and any(d not in dm["picks"] for d in state["picks"]):
                   notes.append("DMs not sent: Colony client unavailable (check the COLONY_API_KEY secret and the SDK install)")
 
@@ -577,17 +631,377 @@ jobs:
           main()
           JOURNALPY
 
+      - name: Write pattern analysis module
+        run: |
+          cat > draw_patterns.py <<'PATTERNSPY'
+          #!/usr/bin/env python3
+          """NØX draw patterns: statistical audit of the EuroMillions history (pure standard library).
+
+          Question asked by the operator: do some numbers come out more often, are some numbers "due", do some
+          combinations (for example 44 47 49) come out together more often than chance allows?
+          Method: each observation is compared with what a fair draw produces, with exact or standard tests, and
+          the whole battery is cross-checked against purely random series of the same size, so that a harmless
+          fluke is not mistaken for a pattern. Nothing here predicts a draw."""
+          import bisect, calendar, hashlib, math, random
+          from collections import Counter
+          from datetime import date
+          from itertools import combinations
+          from math import comb
+
+          STAR_ERA = "2016-09-27"          # 12 stars from this draw on (9 stars before 2011, 11 until 2016)
+          MAIN_POOL, MAIN_K, STAR_POOL, STAR_K = 50, 5, 12, 2
+          MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+          DAYS_FR = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+          MAIN_GAP_EDGES, STAR_GAP_EDGES = [0, 1, 5, 10, 15, 20], [0, 1, 3, 6, 10]     # draws of absence at which each bin starts
+          SUM_MEAN = MAIN_K * (MAIN_POOL + 1) / 2                                          # 127.5
+          SUM_VAR = MAIN_K * (MAIN_POOL ** 2 - 1) / 12 * (MAIN_POOL - MAIN_K) / (MAIN_POOL - 1)   # 956.25
+
+          # ------------------------------------------------------------------ distribution functions
+          def _gser(a, x):
+              ap, s = a, 1.0 / a
+              d = s
+              for _ in range(2000):
+                  ap += 1; d *= x / ap; s += d
+                  if abs(d) < abs(s) * 1e-16: break
+              return s * math.exp(-x + a * math.log(x) - math.lgamma(a))
+
+          def _gcf(a, x):
+              tiny = 1e-300
+              b = x + 1 - a; c = 1 / tiny; d = 1 / b; h = d
+              for i in range(1, 2000):
+                  an = -i * (i - a); b += 2
+                  d = an * d + b; d = tiny if abs(d) < tiny else d
+                  c = b + an / c; c = tiny if abs(c) < tiny else c
+                  d = 1 / d; de = d * c; h *= de
+                  if abs(de - 1) < 1e-16: break
+              return math.exp(-x + a * math.log(x) - math.lgamma(a)) * h
+
+          def chi2_sf(x, df):
+              """P(chi-square with df degrees of freedom >= x)."""
+              if df <= 0 or x <= 0: return 1.0
+              a, xx = df / 2.0, x / 2.0
+              return max(0.0, 1 - _gser(a, xx)) if xx < a + 1 else _gcf(a, xx)
+
+          def norm_p2(z): return math.erfc(abs(z) / math.sqrt(2))
+
+          def binom_sf(n, q, m):
+              """P(Binomial(n, q) >= m)."""
+              if m <= 0: return 1.0
+              if m > n or q <= 0: return 0.0
+              lq, l1q, base, tot = math.log(q), math.log1p(-q), math.lgamma(n + 1), 0.0
+              for k in range(m, n + 1):
+                  t = math.exp(base - math.lgamma(k + 1) - math.lgamma(n - k + 1) + k * lq + (n - k) * l1q)
+                  tot += t
+                  if k > n * q and t < tot * 1e-17: break
+              return min(1.0, tot)
+
+          def sidak(p, m): return 1 - (1 - min(max(p, 0.0), 1.0)) ** m if p > 1e-12 else min(1.0, p * m)
+
+          def fmt_p(p):
+              if p >= 0.001: return f"{p:.3f}".replace(".", ",")
+              if p < 1e-12: return "< 1e-12"
+              return f"{p:.1e}".replace(".", ",")
+
+          def zf(z): return f"{z:+.2f}".replace(".", ",")
+
+          # ------------------------------------------------------------------ building blocks
+          def frequency(draws, pool, k):
+              """Chi-square on the counts of each number (exact covariance of draws without replacement) and the most extreme number."""
+              n, p = len(draws), k / pool
+              cnt = Counter()
+              for d in draws: cnt.update(d)
+              exp = n * p
+              alpha = p * (1 - p) * pool / (pool - 1)
+              chi = sum((cnt[x] - exp) ** 2 for x in range(1, pool + 1)) / (n * alpha)
+              sd = math.sqrt(n * p * (1 - p))
+              z = {x: (cnt[x] - exp) / sd for x in range(1, pool + 1)}
+              pmin = min(norm_p2(v) for v in z.values())
+              return {"n": n, "counts": {x: cnt[x] for x in range(1, pool + 1)}, "expected": exp, "chi2": chi, "df": pool - 1, "p_chi2": chi2_sf(chi, pool - 1),
+                      "z": z, "p_extreme": sidak(pmin, pool)}
+
+          def gaps(draws, pool, k, edges):
+              """For every number and every draw: how long was the number absent, and did it come out? Rate per absence bin versus the fair rate.
+              Exact conditional mean and variance per draw (hypergeometric), so repeated numbers in the same draw are handled correctly."""
+              p = k / pool
+              nb = len(edges)
+              last, hits, exp, var, tot = {}, [0] * nb, [0.0] * nb, [0.0] * nb, [0] * nb
+              for t, d in enumerate(draws):
+                  size = [0] * nb
+                  hit = [0] * nb
+                  ds = set(d)
+                  for x in range(1, pool + 1):
+                      if x in last:
+                          b = bisect.bisect_right(edges, t - last[x] - 1) - 1
+                          size[b] += 1
+                          if x in ds: hit[b] += 1
+                  for b in range(nb):
+                      s = size[b]
+                      if s:
+                          tot[b] += s; hits[b] += hit[b]; exp[b] += s * p; var[b] += s * p * (1 - p) * (pool - s) / (pool - 1)
+                  for x in d: last[x] = t
+              rows, chi, df = [], 0.0, 0
+              for b in range(nb):
+                  if var[b] <= 0: continue
+                  z = (hits[b] - exp[b]) / math.sqrt(var[b])
+                  chi += z * z; df += 1
+                  hi = edges[b + 1] - 1 if b + 1 < nb else None
+                  rows.append({"from": edges[b], "to": hi, "obs": tot[b], "hits": hits[b], "rate": hits[b] / tot[b], "z": z})
+              n = len(draws)
+              absent = sorted(((n - 1 - last[x], x) for x in last), reverse=True)
+              return {"rows": rows, "chi2": chi, "df": df, "p": chi2_sf(chi, df), "fair_rate": p, "absent": absent}
+
+          def combos(draws, size, pool, k):
+              """Counts of every pair / triplet of numbers drawn together, and the chance that the best one is just luck."""
+              n = len(draws)
+              cnt = Counter()
+              for d in draws: cnt.update(combinations(d, size))
+              items = comb(pool, size)
+              q = comb(pool - size, k - size) / comb(pool, k)
+              top = max(cnt.values()) if cnt else 0
+              e_exceed = items * binom_sf(n, q, top)
+              return {"size": size, "items": items, "q": q, "expected": n * q, "max": top, "e_exceed": e_exceed, "p": 1 - math.exp(-e_exceed),
+                      "top": sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))[:8], "counts": cnt}
+
+          def star_pairs(draws):
+              cnt = Counter(tuple(d) for d in draws)
+              n, cats = len(draws), comb(STAR_POOL, STAR_K)
+              exp = n / cats
+              chi = sum((cnt.get(c, 0) - exp) ** 2 / exp for c in combinations(range(1, STAR_POOL + 1), 2))
+              return {"n": n, "expected": exp, "chi2": chi, "df": cats - 1, "p": chi2_sf(chi, cats - 1),
+                      "top": sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))[:5]}
+
+          def split_test(draws, pred_count_fn, label):
+              """Distribution of a count (number of odd / low numbers among the 5) against the hypergeometric law."""
+              n = len(draws)
+              obs = Counter(pred_count_fn(d) for d in draws)
+              rows, chi = [], 0.0
+              for j in range(0, MAIN_K + 1):
+                  pj = comb(25, j) * comb(25, MAIN_K - j) / comb(MAIN_POOL, MAIN_K)
+                  e = n * pj
+                  chi += (obs.get(j, 0) - e) ** 2 / e
+                  rows.append({"k": j, "obs": obs.get(j, 0), "exp": e})
+              return {"label": label, "rows": rows, "chi2": chi, "df": MAIN_K, "p": chi2_sf(chi, MAIN_K)}
+
+          P_CONSEC = 1 - comb(MAIN_POOL - MAIN_K + 1, MAIN_K) / comb(MAIN_POOL, MAIN_K)       # at least two consecutive numbers in a draw
+
+          def consecutive(draws):
+              n = len(draws)
+              hit = sum(1 for d in draws if any(b - a == 1 for a, b in zip(d, d[1:])))
+              z = (hit - n * P_CONSEC) / math.sqrt(n * P_CONSEC * (1 - P_CONSEC))
+              return {"n": n, "hit": hit, "exp": n * P_CONSEC, "rate": hit / n, "fair": P_CONSEC, "z": z, "p": norm_p2(z)}
+
+          def calendar_tests(rows):
+              """Does the sum of the five main numbers depend on the weekday, the parity of the year, leap years, the month or the year?"""
+              def grp(name, key, label):
+                  acc = {}
+                  for d, main, _ in rows:
+                      g = key(date.fromisoformat(d))
+                      a = acc.setdefault(g, [0, 0.0]); a[0] += 1; a[1] += sum(main)
+                  chi, out = 0.0, []
+                  for g in sorted(acc):
+                      c, s = acc[g]
+                      m = s / c
+                      z = (m - SUM_MEAN) / math.sqrt(SUM_VAR / c)
+                      chi += z * z
+                      out.append({"group": label(g), "n": c, "mean": m, "z": z})
+                  return {"name": name, "groups": out, "chi2": chi, "df": len(out), "p": chi2_sf(chi, len(out))}
+              return [grp("jour de la semaine", lambda d: d.weekday(), lambda g: DAYS_FR[g]),
+                      grp("année paire ou impaire", lambda d: d.year % 2, lambda g: "année paire" if g == 0 else "année impaire"),
+                      grp("année bissextile ou non", lambda d: calendar.isleap(d.year), lambda g: "bissextile" if g else "non bissextile"),
+                      grp("mois", lambda d: d.month, lambda g: MONTHS_FR[g - 1]),
+                      grp("année", lambda d: d.year, lambda g: str(g))]
+
+          # ------------------------------------------------------------------ the battery
+          def core(rows, watch=(), detail=True):
+              mains = [r[1] for r in rows]
+              srows = [r for r in rows if r[0] >= STAR_ERA]
+              stars = [r[2] for r in srows]
+              out = {"draws": len(rows), "from": rows[0][0], "to": rows[-1][0], "star_draws": len(srows), "star_from": srows[0][0] if srows else None}
+              out["main"] = frequency(mains, MAIN_POOL, MAIN_K)
+              out["star"] = frequency(stars, STAR_POOL, STAR_K) if len(stars) > 100 else None
+              out["gaps_main"] = gaps(mains, MAIN_POOL, MAIN_K, MAIN_GAP_EDGES)
+              out["gaps_star"] = gaps(stars, STAR_POOL, STAR_K, STAR_GAP_EDGES) if out["star"] else None
+              out["pairs"] = combos(mains, 2, MAIN_POOL, MAIN_K)
+              out["triplets"] = combos(mains, 3, MAIN_POOL, MAIN_K)
+              out["star_pairs"] = star_pairs(stars) if out["star"] else None
+              out["odd"] = split_test(mains, lambda d: sum(x % 2 for x in d), "numéros impairs parmi les 5")
+              out["low"] = split_test(mains, lambda d: sum(1 for x in d if x <= 25), "numéros de 1 à 25 parmi les 5")
+              out["consecutive"] = consecutive(mains)
+              out["calendar"] = calendar_tests(rows)
+              tests = [("fréquence des numéros (ensemble)", out["main"]["p_chi2"]), ("numéro le plus extrême", out["main"]["p_extreme"]),
+                       ("retards des numéros", out["gaps_main"]["p"]), ("paires de numéros", out["pairs"]["p"]), ("triplets de numéros", out["triplets"]["p"]),
+                       ("parité des numéros", out["odd"]["p"]), ("bas / haut des numéros", out["low"]["p"]), ("numéros consécutifs", out["consecutive"]["p"])]
+              if out["star"]:
+                  tests += [("fréquence des étoiles (ensemble)", out["star"]["p_chi2"]), ("étoile la plus extrême", out["star"]["p_extreme"]),
+                            ("retards des étoiles", out["gaps_star"]["p"]), ("paires d'étoiles", out["star_pairs"]["p"])]
+              tests += [(f"somme des numéros selon : {c['name']}", c["p"]) for c in out["calendar"]]
+              out["tests"] = [{"name": n, "p": p} for n, p in tests]
+              out["min_p"] = min(p for _, p in tests)
+              out["min_name"] = min(tests, key=lambda t: t[1])[0]
+              out["p_adj"] = sidak(out["min_p"], len(tests))
+              wl = []
+              for w in watch:
+                  w = tuple(sorted(w))
+                  if len(w) == 3:
+                      found = [r[0] for r in rows if set(w) <= set(r[1])]
+                      wl.append({"set": list(w), "count": len(found), "dates": found[-6:], "expected": len(rows) * out["triplets"]["q"]})
+              out["watch"] = wl
+              if not detail:
+                  out["pairs"].pop("counts", None); out["triplets"].pop("counts", None)
+              return out
+
+          def verdict(p_adj):
+              if p_adj < 0.01: return "ecart"
+              if p_adj < 0.05: return "surveiller"
+              return "conforme"
+
+          def control(rows, runs, seed_text):
+              """The same battery on purely random draws, with the same dates and the same size."""
+              rng = random.Random(int(hashlib.sha256(seed_text.encode()).hexdigest()[:16], 16))
+              mins = []
+              for _ in range(runs):
+                  synth = [(d, sorted(rng.sample(range(1, MAIN_POOL + 1), MAIN_K)), sorted(rng.sample(range(1, STAR_POOL + 1), STAR_K))) for d, _, _ in rows]
+                  mins.append(core(synth, detail=False)["min_p"])
+              return mins
+
+          def analyze(history, now_iso, runs=150, watch=((44, 47, 49),)):
+              rows = sorted((d, sorted(v[0]), sorted(v[1])) for d, v in history.items())
+              if len(rows) < 200: return None
+              res = core(rows, watch)
+              res["generated_at"] = now_iso
+              res["verdict"] = verdict(res["p_adj"])
+              res["runs"] = runs
+              if runs:
+                  mins = control(rows, runs, f"nox-patterns|{len(rows)}|{rows[-1][0]}")
+                  res["control_min_p"] = sorted(mins)[:5]
+                  res["control_as_extreme"] = sum(1 for m in mins if m <= res["min_p"])
+                  res["control_median_min_p"] = sorted(mins)[len(mins) // 2]
+              return res
+
+          # ------------------------------------------------------------------ text
+          def _fr(x, nd=1): return f"{x:.{nd}f}".replace(".", ",")
+
+          def _pct(x, nd=1): return _fr(x * 100, nd) + " %"
+
+          VERDICT_FR = {"conforme": "conforme au hasard : rien d'anormal, tous les écarts restent ceux que des tirages équitables produisent",
+                        "surveiller": "écart léger à surveiller : avec autant de tests, cela arrive souvent par hasard, rien d'exploitable à ce stade",
+                        "ecart": "écart net à vérifier : une donnée fausse ou un vrai biais sont possibles, je recontrôle les sources"}
+
+          def _bin_label(r):
+              if r["to"] is None: return f"{r['from']} tirages et plus"
+              if r["from"] == r["to"]: return "0 (sorti au tirage précédent)" if r["from"] == 0 else f"{r['from']}"
+              return f"{r['from']} à {r['to']}"
+
+          def _combo_txt(c): return " ".join(str(x) for x in c)
+
+          def control_line(s):
+              if not s.get("runs"): return ""
+              return (f"Contrôle : sur {s['runs']} séries de tirages purement aléatoires de même taille, {s['control_as_extreme']} montrent un écart au moins aussi marqué que le plus gros écart observé ici "
+                      f"(le test « {s['min_name']} », p = {fmt_p(s['min_p'])}).")
+
+          def render_md(s):
+              m, st = s["main"], s["star"]
+              N = s["draws"]
+              L = ["# NØX : analyse des motifs des tirages EuroMillions", "",
+                   f"Mise à jour : {s['generated_at'][:16].replace('T', ' ')} UTC. {N} tirages ({s['from']} au {s['to']}); étoiles : {s['star_draws']} tirages depuis le {s['star_from']} (12 étoiles).", "",
+                   "**Ce n'est pas une prédiction.** Chaque tirage est indépendant du précédent : aucun numéro n'est « dû », aucune combinaison n'est « favorite ». "
+                   "Cette page mesure seulement si l'historique s'écarte de ce que des tirages équitables produisent.", "",
+                   f"## Verdict : {VERDICT_FR[s['verdict']]}", "",
+                   f"Le plus petit écart vient du test « {s['min_name']} » (p = {fmt_p(s['min_p'])}) ; corrigé du fait qu'on fait {len(s['tests'])} tests à la fois : p = {fmt_p(s['p_adj'])}. "
+                   "Sous le seuil de 5 %, on parle d'écart ; sinon, c'est le hasard ordinaire.", ""]
+              if s.get("runs"): L += [control_line(s), ""]
+              L += ["## 1. Combien de fois chaque numéro est sorti", "",
+                    f"Attendu : {_fr(m['expected'])} fois par numéro (10 % des tirages). Test d'ensemble (khi-deux, {m['df']} degrés de liberté) : p = {fmt_p(m['p_chi2'])}. Numéro le plus extrême, corrigé des 50 numéros : p = {fmt_p(m['p_extreme'])}.", "",
+                    "| numéro | sorti | fréquence | écart (z) | absent depuis |", "|---|---|---|---|---|"]
+              ab = {x: a for a, x in s["gaps_main"]["absent"]}
+              for x in range(1, 51):
+                  L.append(f"| {x} | {m['counts'][x]} | {_pct(m['counts'][x] / m['n'], 2)} | {zf(m['z'][x])} | {ab.get(x, '-')} tirages |")
+              L += ["", "## 2. Les numéros « en retard » ont-ils plus de chances de sortir ?", "",
+                    "On regarde, pour chaque numéro et chaque tirage, depuis combien de tirages il n'était pas sorti, puis s'il sort. Si un retard augmentait la chance, le taux monterait avec l'absence. Taux équitable : 10 %.", "",
+                    "| absent depuis (tirages) | cas observés | sorti | taux | écart (z) |", "|---|---|---|---|---|"]
+              for r in s["gaps_main"]["rows"]:
+                  L.append(f"| {_bin_label(r)} | {r['obs']} | {r['hits']} | {_pct(r['rate'])} | {zf(r['z'])} |")
+              L += ["", f"Test d'ensemble : p = {fmt_p(s['gaps_main']['p'])}. Les plus longues absences en ce moment : " +
+                    ", ".join(f"{x} ({a} tirages)" for a, x in s["gaps_main"]["absent"][:6]) + ". Leur chance au prochain tirage reste de 10 %, comme les autres.", ""]
+              L += ["## 3. Les numéros qui sortent ensemble (paires et triplets)", ""]
+              for key, name in (("pairs", "paire"), ("triplets", "triplet")):
+                  c = s[key]
+                  L += [f"**Les {name}s** : {c['items']} {name}s possibles, chacun attendu {_fr(c['expected'], 2)} fois en {N} tirages. Le plus fréquent est sorti {c['max']} fois. "
+                        f"Avec autant de {name}s possibles, on s'attend à ce que {_fr(c['e_exceed'], 1)} {name}(s) atteigne(nt) au moins ce score par pur hasard (p = {fmt_p(c['p'])}).", "",
+                        "| " + name + " | sorti |", "|---|---|"] + [f"| {_combo_txt(k)} | {v} |" for k, v in c["top"][:6]] + [""]
+              for w in s["watch"]:
+                  dates = (" (derniers : " + ", ".join(w["dates"][-4:]) + ")") if w["dates"] else ""
+                  L += [f"Ton exemple **{_combo_txt(w['set'])}** : sorti {w['count']} fois ensemble, attendu {_fr(w['expected'], 1)}{dates}.", ""]
+              L += ["## 4. Forme des tirages", "",
+                    f"Au moins deux numéros qui se suivent (comme 23 24) : {s['consecutive']['hit']} tirages sur {N} ({_pct(s['consecutive']['rate'])}), attendu {_pct(s['consecutive']['fair'])} (p = {fmt_p(s['consecutive']['p'])}).", ""]
+              for key in ("odd", "low"):
+                  t = s[key]
+                  L += [f"Nombre de {t['label']} (p = {fmt_p(t['p'])}) :", "", "| nombre | tirages | attendu |", "|---|---|---|"] + [f"| {r['k']} | {r['obs']} | {_fr(r['exp'], 0)} |" for r in t["rows"]] + [""]
+              L += ["## 5. Calendrier : la somme des 5 numéros", "",
+                    f"Somme moyenne attendue : {_fr(SUM_MEAN)}. On compare selon le jour, la parité de l'année, les années bissextiles, le mois et l'année. La météo n'est pas testée : je n'ai pas de données météo fiables par jour de tirage.", ""]
+              for c in s["calendar"]:
+                  L += [f"**{c['name']}** (p = {fmt_p(c['p'])}) :", "", "| groupe | tirages | somme moyenne | écart (z) |", "|---|---|---|---|"] + [f"| {g['group']} | {g['n']} | {_fr(g['mean'])} | {zf(g['z'])} |" for g in c["groups"]] + [""]
+              if st:
+                  L += ["## 6. Étoiles (12 étoiles, depuis le " + s["star_from"] + ")", "",
+                        f"Attendu : {_fr(st['expected'])} fois par étoile. Test d'ensemble : p = {fmt_p(st['p_chi2'])}. Étoile la plus extrême : p = {fmt_p(st['p_extreme'])}. Retards : p = {fmt_p(s['gaps_star']['p'])}. Paires d'étoiles : p = {fmt_p(s['star_pairs']['p'])}.", "",
+                        "| étoile | sortie | fréquence | écart (z) |", "|---|---|---|---|"] + [f"| {x} | {st['counts'][x]} | {_pct(st['counts'][x] / st['n'])} | {zf(st['z'][x])} |" for x in range(1, 13)] + [""]
+              L += ["## Tous les tests", "", "| test | p |", "|---|---|"] + [f"| {t['name']} | {fmt_p(t['p'])} |" for t in s["tests"]] + ["",
+                    "Lecture : p est la probabilité d'observer un écart au moins aussi grand si les tirages sont équitables. Un p proche de 0,5 est banal ; sur 15 tests, trouver un p de 0,05 quelque part est normal.", ""]
+              return "\n".join(L)
+
+          def section_md(s):
+              """Short block for odds/journal.md."""
+              m = s["main"]
+              hot = sorted(m["z"].items(), key=lambda kv: -kv[1])[0]
+              cold = sorted(m["z"].items(), key=lambda kv: kv[1])[0]
+              return ["## Motifs des tirages (résumé)", "",
+                      f"{s['draws']} tirages analysés. Verdict : {VERDICT_FR[s['verdict']]}. Détail complet : [patterns.md](patterns.md).", "",
+                      f"- Numéro le plus sorti : {hot[0]} ({m['counts'][hot[0]]} fois pour {_fr(m['expected'], 0)} attendues) ; le moins sorti : {cold[0]} ({m['counts'][cold[0]]} fois).",
+                      f"- Plus gros écart de tous les tests : « {s['min_name']} », p = {fmt_p(s['min_p'])} (corrigé : {fmt_p(s['p_adj'])}).", ""]
+
+          def _dmy(d): return f"{d[8:10]}/{d[5:7]}/{d[:4]}"
+
+          def dm_text(s, fr_date_fn):
+              """French direct message (about 1,000 characters): what was measured, in plain words, and what it means."""
+              m, g, t = s["main"], s["gaps_main"], s["triplets"]
+              N = s["draws"]
+              hot = max(m["z"], key=m["z"].get)
+              cold = min(m["z"], key=m["z"].get)
+              last = g["rows"][-1]
+              top_t, top_c = t["top"][0]
+              freq_ok = m["p_chi2"] >= 0.05 and m["p_extreme"] >= 0.05
+              form_tests = [("numéros consécutifs", s["consecutive"]["p"]), ("pairs/impairs", s["odd"]["p"]), ("bas/haut", s["low"]["p"])] + [(c["name"], c["p"]) for c in s["calendar"]]
+              form_min = min(form_tests, key=lambda x: x[1])
+              lines = [f"Draw Journal : analyse des motifs sur {N} tirages EuroMillions, du {_dmy(s['from'])} au {fr_date_fn(s['to'])}.",
+                       f"Fréquences : le numéro le plus sorti est le {hot} ({m['counts'][hot]} fois), le moins sorti le {cold} ({m['counts'][cold]} fois), pour {_fr(m['expected'], 0)} attendues en moyenne. "
+                       + ("Écart normal pour le hasard" if freq_ok else "Écart inhabituel, à vérifier") + f" (p = {fmt_p(m['p_chi2'])}).",
+                       f"Retards : un numéro absent depuis {last['from']} tirages ou plus ressort {_pct(last['rate'])} du temps ({last['hits']} sur {last['obs']}), "
+                       + ("soit le taux normal de 10 % : aucun numéro n'est « dû »." if g["p"] >= 0.05 else "ce qui s'écarte du taux normal de 10 % : à vérifier dans odds/patterns.md."),
+                       f"Combinaisons : le trio le plus fréquent est {_combo_txt(top_t)} ({top_c} fois ; un trio donné est attendu {_fr(t['expected'], 1)} fois). "
+                       + (f"Avec {t['items']} trios possibles, en voir un à {t['max']} est normal." if t["p"] >= 0.05 else f"Avec {t['items']} trios possibles, c'est inhabituel : à vérifier.")]
+              for w in s["watch"]:
+                  lines[-1] += f" Ton exemple {_combo_txt(w['set'])} : {w['count']} fois."
+              lines.append(f"Forme des tirages et calendrier (mardi/vendredi, années paires/impaires, bissextiles) : le plus petit écart est « {form_min[0]} », p = {fmt_p(form_min[1])}.")
+              lines.append(f"Verdict : {VERDICT_FR[s['verdict']]}.")
+              if s.get("runs"):
+                  share = s["control_as_extreme"] / s["runs"]
+                  lines.append(f"Contrôle : sur {s['runs']} séries purement aléatoires, {s['control_as_extreme']} montrent un écart au moins aussi marqué ({'banal' if share >= 0.05 else 'inhabituel'}). Pas une prédiction. Détail : odds/patterns.md.")
+              else: lines.append("Pas une prédiction. Détail : odds/patterns.md.")
+              return "\n".join(lines)
+          PATTERNSPY
+
       - name: Settle, register picks, report
         env:
           COLONY_API_KEY: ${{ secrets.COLONY_API_KEY }}
           JOURNAL_MANUAL_RESULT: ${{ github.event.inputs.manual_result }}
           JOURNAL_PUBLISH_NOW: ${{ github.event.inputs.publish_now }}
           JOURNAL_PROBE: ${{ github.event.inputs.probe }}
+          JOURNAL_PATTERNS_DM: ${{ github.event.inputs.patterns_dm }}
         run: python3 draw_journal.py
 
       - name: Commit journal
         run: |
-          rm -f draw_journal.py
+          rm -f draw_journal.py draw_patterns.py
           git config user.name "NØX"
           git config user.email "nox@users.noreply.github.com"
           git add memory/nox_draw_journal.json memory/nox_core_runtime.json odds || true
