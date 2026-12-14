@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 import lab_specs  # noqa: E402
 
 BANNED_NAMES = {"eval", "exec", "compile", "open", "__import__", "input", "globals", "locals", "getattr",
-                "setattr", "delattr", "vars", "breakpoint", "exit", "quit", "help", "memoryview", "type", "object"}
+                "setattr", "delattr", "vars", "breakpoint", "exit", "quit", "help", "memoryview", "object"}
 # Attribute names that reach frames, code objects or string-format traversal: never needed for these tasks.
 BANNED_ATTRS = {"gi_frame", "gi_code", "gi_yieldfrom", "gi_running", "f_back", "f_globals", "f_locals", "f_builtins",
                 "f_code", "f_trace", "tb_frame", "tb_next", "cr_frame", "cr_code", "cr_await", "cr_origin", "ag_frame",
@@ -42,9 +42,14 @@ def static_check(source, forbidden):
     if len(source) > 6000:
         return "too_long"
     found = False
+    # type(x) with exactly one positional argument only reads the class of a value; any other use of the name is refused.
+    one_arg_type = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                    and n.func.id == "type" and len(n.args) == 1 and not n.keywords}
     for node in ast.walk(tree):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             return "import_not_allowed"
+        if isinstance(node, ast.Name) and node.id == "type" and id(node) not in one_arg_type:
+            return "forbidden_name:type"
         if isinstance(node, ast.Name) and (node.id in BANNED_NAMES or node.id in forbidden):
             return f"forbidden_name:{node.id}"
         if isinstance(node, ast.Attribute) and (node.attr.startswith("__") or node.attr in forbidden or node.attr in BANNED_ATTRS):
@@ -102,7 +107,7 @@ def _alarm(signum, frame):
     raise Timeout()
 
 
-def run_layer(solve, spec, cases, weak):
+def run_layer(solve, spec, cases, weak, oracle=None):
     count = 0
     first = None
     for args in cases:
@@ -126,7 +131,7 @@ def run_layer(solve, spec, cases, weak):
             signal.setitimer(signal.ITIMER_REAL, 0)
             first = {"input": show(original), "reason": f"exception:{type(exc).__name__}"}
             continue
-        expected = spec["ref"](*copy.deepcopy(original))
+        expected = oracle(original) if oracle else spec["ref"](*copy.deepcopy(original))
         if (not weak) and working != original:
             first = {"input": show(original), "reason": "input_modified"}
         elif (not weak) and log:
@@ -209,6 +214,11 @@ def child(spec_name, path, weak_only, extended=False, probe=False):
     sys.stderr = open(os.devnull, "w")
     safe = {name: getattr(builtins, name) for name in SAFE if hasattr(builtins, name)}
     safe["print"] = lambda *a, **k: None
+
+    def one_arg_type(value):  # the harness wraps the input list in a subclass: show it as a plain list
+        cls = builtins.type(value)
+        return list if cls.__name__ == "Tracked" else cls
+    safe["type"] = one_arg_type
     namespace = {"__builtins__": safe}
     signal.signal(signal.SIGALRM, _alarm)
     try:
@@ -235,6 +245,10 @@ def child(spec_name, path, weak_only, extended=False, probe=False):
                 first_fail = part["first_failure"]
         layers["L4_extended_random"] = {"passed": first_fail is None, "cases": total, "first_failure": first_fail}
     passed = all(layer["passed"] for layer in layers.values())
+    hand_written = None
+    if extended and spec.get("golden"):
+        gold = {repr(a): e for a, e in spec["golden"]}
+        hand_written = run_layer(solve, spec, [a for a, _ in spec["golden"]], weak_only, oracle=lambda a: gold[repr(a)])
     scaling = None
     adv_scaling = None
     if probe and passed and "scale" in spec:
@@ -243,6 +257,8 @@ def child(spec_name, path, weak_only, extended=False, probe=False):
             adv_scaling = probe_scaling(solve, spec, "scale_adv")
     sys.stdout = real_out
     result.update({"status": "passed_all" if passed else "failed", "layers": layers})
+    if hand_written is not None:
+        result["hand_written"] = hand_written
     if scaling is not None:
         result["scaling"] = scaling
     if scaling is not None and "scale_adv" in spec and scaling.get("label") != "too_slow":
@@ -302,12 +318,21 @@ def main_all(workdir):
         layers = full.get("layers") or {}
         failed = [n for n, layer in layers.items() if not layer.get("passed")]
         first_reason = (layers[failed[0]].get("first_failure") or {}).get("reason") if failed else None
-        out["mutants"].append({"name": name,
+        first_input = (layers[failed[0]].get("first_failure") or {}).get("input") if failed else None
+        out["mutants"].append({"name": name, "first_input": first_input,
                                "full_suite_rejects": full.get("status") == "failed",
                                "weak_check_accepts": weak.get("status") == "passed_all",
                                "first_layer": failed[0].split("_")[0] if failed else None,
                                "failed_layers": [n.split("_")[0] for n in failed],
                                "first_reason": first_reason})
+    golden = spec.get("golden") or []
+    agree = 0
+    for args, expected in golden:
+        try:
+            agree += 1 if strict_equal(spec["ref"](*copy.deepcopy(args)), expected) else 0
+        except Exception:
+            pass
+    out["hand_written"] = {"cases": len(golden), "reference_agrees": agree}
     out["reference"] = run_ref_probe(spec_name)
     sys.stdout.write(json.dumps(out))
 
