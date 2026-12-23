@@ -26,31 +26,43 @@ Picks are committed to this repository before each draw (git history is the time
 
 | method | draws | grids | main hits/grid | triplets+ | any prize |
 |---|---|---|---|---|---|
-| nox | 8 | 16 | 0.562 | 0 | 2 |
-| random | 8 | 16 | 0.500 | 0 | 2 |
-| hot | 8 | 16 | 0.500 | 0 | 2 |
-| cold | 8 | 16 | 0.812 | 0 | 4 |
+| nox | 9 | 18 | 0.556 | 0 | 2 |
+| random | 9 | 18 | 0.444 | 0 | 2 |
+| hot | 9 | 18 | 0.500 | 0 | 2 |
+| cold | 9 | 18 | 0.778 | 0 | 4 |
 
 ## Motifs des tirages (résumé)
 
-2003 tirages analysés. Verdict : conforme au hasard : rien d'anormal, tous les écarts restent ceux que des tirages équitables produisent. Détail complet : [patterns.md](patterns.md).
+2004 tirages analysés. Verdict : conforme au hasard : rien d'anormal, tous les écarts restent ceux que des tirages équitables produisent. Détail complet : [patterns.md](patterns.md).
 
 - Numéro le plus sorti : 44 (231 fois pour 200 attendues) ; le moins sorti : 22 (160 fois).
-- Plus gros écart de tous les tests : « somme des numéros selon : année bissextile ou non », p = 0,005 (corrigé : 0,087).
+- Plus gros écart de tous les tests : « somme des numéros selon : année bissextile ou non », p = 0,006 (corrigé : 0,092).
 
 ## Draws
 
-### 2026-12-22 - waiting for the official result
+### 2026-12-25 - waiting for the official result
+registered 2026-12-23T09:05 UTC
+
+- nox grid 1: 34 39 41 43 50 + 3 9
+- nox grid 2: 42 46 47 48 49 + 4 7
+- random grid 1: 2 8 15 19 41 + 4 10
+- random grid 2: 21 32 33 34 44 + 8 12
+- hot grid 1: 10 13 17 42 48 + 5 10
+- hot grid 2: 5 8 14 24 44 + 2 6
+- cold grid 1: 1 15 20 33 50 + 1 7
+- cold grid 2: 11 21 27 32 40 + 3 4
+
+### 2026-12-22 - result 3 14 18 19 36 + 4 6
 registered 2026-12-19T06:48 UTC
 
-- nox grid 1: 34 37 38 44 48 + 2 3
-- nox grid 2: 32 36 40 42 49 + 6 12
-- random grid 1: 23 24 38 46 50 + 5 10
-- random grid 2: 6 8 17 29 40 + 1 2
-- hot grid 1: 10 13 14 42 44 + 5 10
-- hot grid 2: 5 8 17 45 48 + 2 6
-- cold grid 1: 9 11 20 32 33 + 4 7
-- cold grid 2: 1 3 15 21 50 + 1 3
+- nox grid 1: 34 37 38 44 48 + 2 3 -> 0+0
+- nox grid 2: 32 36 40 42 49 + 6 12 -> 1+1
+- random grid 1: 23 24 38 46 50 + 5 10 -> 0+0
+- random grid 2: 6 8 17 29 40 + 1 2 -> 0+0
+- hot grid 1: 10 13 14 42 44 + 5 10 -> 1+0
+- hot grid 2: 5 8 17 45 48 + 2 6 -> 0+1
+- cold grid 1: 9 11 20 32 33 + 4 7 -> 0+1
+- cold grid 2: 1 3 15 21 50 + 1 3 -> 1+0
 
 ### 2026-12-18 - result 34 36 42 44 48 + 2 6
 registered 2026-12-16T03:09 UTC
