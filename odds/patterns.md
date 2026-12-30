@@ -1,6 +1,6 @@
 # NØX : analyse des motifs des tirages EuroMillions
 
-Mise à jour : 2026-12-23 09:05 UTC. 2004 tirages (2004-02-13 au 2026-12-22); étoiles : 1064 tirages depuis le 2016-09-27 (12 étoiles).
+Mise à jour : 2026-12-30 09:17 UTC. 2005 tirages (2004-02-13 au 2026-12-25); étoiles : 1065 tirages depuis le 2016-09-27 (12 étoiles).
 
 **Ce n'est pas une prédiction.** Chaque tirage est indépendant du précédent : aucun numéro n'est « dû », aucune combinaison n'est « favorite ». Cette page mesure seulement si l'historique s'écarte de ce que des tirages équitables produisent.
 
@@ -8,64 +8,64 @@ Mise à jour : 2026-12-23 09:05 UTC. 2004 tirages (2004-02-13 au 2026-12-22); é
 
 Le plus petit écart vient du test « somme des numéros selon : année bissextile ou non » (p = 0,006) ; corrigé du fait qu'on fait 17 tests à la fois : p = 0,092. Sous le seuil de 5 %, on parle d'écart ; sinon, c'est le hasard ordinaire.
 
-Contrôle : sur 150 séries de tirages purement aléatoires de même taille, 14 montrent un écart au moins aussi marqué que le plus gros écart observé ici (le test « somme des numéros selon : année bissextile ou non », p = 0,006).
+Contrôle : sur 150 séries de tirages purement aléatoires de même taille, 13 montrent un écart au moins aussi marqué que le plus gros écart observé ici (le test « somme des numéros selon : année bissextile ou non », p = 0,006).
 
 ## 1. Combien de fois chaque numéro est sorti
 
-Attendu : 200,4 fois par numéro (10 % des tirages). Test d'ensemble (khi-deux, 49 degrés de liberté) : p = 0,134. Numéro le plus extrême, corrigé des 50 numéros : p = 0,123.
+Attendu : 200,5 fois par numéro (10 % des tirages). Test d'ensemble (khi-deux, 49 degrés de liberté) : p = 0,136. Numéro le plus extrême, corrigé des 50 numéros : p = 0,121.
 
 | numéro | sorti | fréquence | écart (z) | absent depuis |
 |---|---|---|---|---|
-| 1 | 187 | 9,33 % | -1,00 | 24 tirages |
-| 2 | 187 | 9,33 % | -1,00 | 5 tirages |
-| 3 | 197 | 9,83 % | -0,25 | 0 tirages |
-| 4 | 201 | 10,03 % | +0,04 | 19 tirages |
-| 5 | 205 | 10,23 % | +0,34 | 8 tirages |
-| 6 | 193 | 9,63 % | -0,55 | 46 tirages |
-| 7 | 206 | 10,28 % | +0,42 | 14 tirages |
-| 8 | 193 | 9,63 % | -0,55 | 18 tirages |
-| 9 | 187 | 9,33 % | -1,00 | 13 tirages |
-| 10 | 221 | 11,03 % | +1,53 | 5 tirages |
-| 11 | 196 | 9,78 % | -0,33 | 2 tirages |
-| 12 | 202 | 10,08 % | +0,12 | 7 tirages |
-| 13 | 205 | 10,23 % | +0,34 | 9 tirages |
-| 14 | 209 | 10,43 % | +0,64 | 0 tirages |
-| 15 | 205 | 10,23 % | +0,34 | 6 tirages |
-| 16 | 199 | 9,93 % | -0,10 | 5 tirages |
-| 17 | 221 | 11,03 % | +1,53 | 6 tirages |
-| 18 | 179 | 8,93 % | -1,59 | 0 tirages |
-| 19 | 222 | 11,08 % | +1,61 | 0 tirages |
-| 20 | 204 | 10,18 % | +0,27 | 16 tirages |
-| 21 | 215 | 10,73 % | +1,09 | 11 tirages |
-| 22 | 160 | 7,98 % | -3,01 | 3 tirages |
-| 23 | 226 | 11,28 % | +1,91 | 6 tirages |
-| 24 | 204 | 10,18 % | +0,27 | 4 tirages |
-| 25 | 211 | 10,53 % | +0,79 | 2 tirages |
-| 26 | 208 | 10,38 % | +0,57 | 4 tirages |
-| 27 | 206 | 10,28 % | +0,42 | 26 tirages |
-| 28 | 192 | 9,58 % | -0,63 | 23 tirages |
-| 29 | 219 | 10,93 % | +1,38 | 32 tirages |
-| 30 | 200 | 9,98 % | -0,03 | 11 tirages |
-| 31 | 189 | 9,43 % | -0,85 | 16 tirages |
-| 32 | 182 | 9,08 % | -1,37 | 3 tirages |
-| 33 | 175 | 8,73 % | -1,89 | 12 tirages |
-| 34 | 201 | 10,03 % | +0,04 | 1 tirages |
-| 35 | 211 | 10,53 % | +0,79 | 12 tirages |
-| 36 | 189 | 9,43 % | -0,85 | 0 tirages |
-| 37 | 216 | 10,78 % | +1,16 | 3 tirages |
-| 38 | 204 | 10,18 % | +0,27 | 7 tirages |
-| 39 | 200 | 9,98 % | -0,03 | 3 tirages |
-| 40 | 180 | 8,98 % | -1,52 | 31 tirages |
-| 41 | 182 | 9,08 % | -1,37 | 17 tirages |
-| 42 | 226 | 11,28 % | +1,91 | 1 tirages |
-| 43 | 182 | 9,08 % | -1,37 | 2 tirages |
-| 44 | 231 | 11,53 % | +2,28 | 1 tirages |
-| 45 | 210 | 10,48 % | +0,71 | 16 tirages |
-| 46 | 177 | 8,83 % | -1,74 | 26 tirages |
-| 47 | 189 | 9,43 % | -0,85 | 12 tirages |
-| 48 | 200 | 9,98 % | -0,03 | 1 tirages |
-| 49 | 201 | 10,03 % | +0,04 | 8 tirages |
-| 50 | 215 | 10,73 % | +1,09 | 2 tirages |
+| 1 | 187 | 9,33 % | -1,00 | 25 tirages |
+| 2 | 187 | 9,33 % | -1,00 | 6 tirages |
+| 3 | 197 | 9,83 % | -0,26 | 1 tirages |
+| 4 | 201 | 10,02 % | +0,04 | 20 tirages |
+| 5 | 205 | 10,22 % | +0,33 | 9 tirages |
+| 6 | 193 | 9,63 % | -0,56 | 47 tirages |
+| 7 | 207 | 10,32 % | +0,48 | 0 tirages |
+| 8 | 193 | 9,63 % | -0,56 | 19 tirages |
+| 9 | 187 | 9,33 % | -1,00 | 14 tirages |
+| 10 | 221 | 11,02 % | +1,53 | 6 tirages |
+| 11 | 196 | 9,78 % | -0,33 | 3 tirages |
+| 12 | 202 | 10,07 % | +0,11 | 8 tirages |
+| 13 | 205 | 10,22 % | +0,33 | 10 tirages |
+| 14 | 209 | 10,42 % | +0,63 | 1 tirages |
+| 15 | 205 | 10,22 % | +0,33 | 7 tirages |
+| 16 | 200 | 9,98 % | -0,04 | 0 tirages |
+| 17 | 221 | 11,02 % | +1,53 | 7 tirages |
+| 18 | 179 | 8,93 % | -1,60 | 1 tirages |
+| 19 | 222 | 11,07 % | +1,60 | 1 tirages |
+| 20 | 204 | 10,17 % | +0,26 | 17 tirages |
+| 21 | 215 | 10,72 % | +1,08 | 12 tirages |
+| 22 | 160 | 7,98 % | -3,01 | 4 tirages |
+| 23 | 226 | 11,27 % | +1,90 | 7 tirages |
+| 24 | 204 | 10,17 % | +0,26 | 5 tirages |
+| 25 | 211 | 10,52 % | +0,78 | 3 tirages |
+| 26 | 208 | 10,37 % | +0,56 | 5 tirages |
+| 27 | 207 | 10,32 % | +0,48 | 0 tirages |
+| 28 | 192 | 9,58 % | -0,63 | 24 tirages |
+| 29 | 219 | 10,92 % | +1,38 | 33 tirages |
+| 30 | 200 | 9,98 % | -0,04 | 12 tirages |
+| 31 | 189 | 9,43 % | -0,86 | 17 tirages |
+| 32 | 182 | 9,08 % | -1,38 | 4 tirages |
+| 33 | 175 | 8,73 % | -1,90 | 13 tirages |
+| 34 | 201 | 10,02 % | +0,04 | 2 tirages |
+| 35 | 211 | 10,52 % | +0,78 | 13 tirages |
+| 36 | 189 | 9,43 % | -0,86 | 1 tirages |
+| 37 | 216 | 10,77 % | +1,15 | 4 tirages |
+| 38 | 204 | 10,17 % | +0,26 | 8 tirages |
+| 39 | 201 | 10,02 % | +0,04 | 0 tirages |
+| 40 | 180 | 8,98 % | -1,53 | 32 tirages |
+| 41 | 183 | 9,13 % | -1,30 | 0 tirages |
+| 42 | 226 | 11,27 % | +1,90 | 2 tirages |
+| 43 | 182 | 9,08 % | -1,38 | 3 tirages |
+| 44 | 231 | 11,52 % | +2,27 | 2 tirages |
+| 45 | 210 | 10,47 % | +0,71 | 17 tirages |
+| 46 | 177 | 8,83 % | -1,75 | 27 tirages |
+| 47 | 189 | 9,43 % | -0,86 | 13 tirages |
+| 48 | 200 | 9,98 % | -0,04 | 2 tirages |
+| 49 | 201 | 10,02 % | +0,04 | 9 tirages |
+| 50 | 215 | 10,72 % | +1,08 | 3 tirages |
 
 ## 2. Les numéros « en retard » ont-ils plus de chances de sortir ?
 
@@ -73,18 +73,18 @@ On regarde, pour chaque numéro et chaque tirage, depuis combien de tirages il n
 
 | absent depuis (tirages) | cas observés | sorti | taux | écart (z) |
 |---|---|---|---|---|
-| 0 (sorti au tirage précédent) | 10015 | 990 | 9,9 % | -0,40 |
-| 1 à 4 | 31032 | 3053 | 9,8 % | -1,13 |
-| 5 à 9 | 24253 | 2477 | 10,2 % | +1,26 |
-| 10 à 14 | 14182 | 1432 | 10,1 % | +0,42 |
-| 15 à 19 | 8267 | 866 | 10,5 % | +1,50 |
-| 20 tirages et plus | 11890 | 1152 | 9,7 % | -1,20 |
+| 0 (sorti au tirage précédent) | 10020 | 990 | 9,9 % | -0,42 |
+| 1 à 4 | 31046 | 3054 | 9,8 % | -1,14 |
+| 5 à 9 | 24264 | 2478 | 10,2 % | +1,26 |
+| 10 à 14 | 14189 | 1433 | 10,1 % | +0,42 |
+| 15 à 19 | 8273 | 867 | 10,5 % | +1,52 |
+| 20 tirages et plus | 11897 | 1153 | 9,7 % | -1,19 |
 
-Test d'ensemble : p = 0,328. Les plus longues absences en ce moment : 6 (46 tirages), 29 (32 tirages), 40 (31 tirages), 46 (26 tirages), 27 (26 tirages), 1 (24 tirages). Leur chance au prochain tirage reste de 10 %, comme les autres.
+Test d'ensemble : p = 0,323. Les plus longues absences en ce moment : 6 (47 tirages), 29 (33 tirages), 40 (32 tirages), 46 (27 tirages), 1 (25 tirages), 28 (24 tirages). Leur chance au prochain tirage reste de 10 %, comme les autres.
 
 ## 3. Les numéros qui sortent ensemble (paires et triplets)
 
-**Les paires** : 1225 paires possibles, chacun attendu 16,36 fois en 2004 tirages. Le plus fréquent est sorti 29 fois. Avec autant de paires possibles, on s'attend à ce que 3,5 paire(s) atteigne(nt) au moins ce score par pur hasard (p = 0,970).
+**Les paires** : 1225 paires possibles, chacun attendu 16,37 fois en 2005 tirages. Le plus fréquent est sorti 29 fois. Avec autant de paires possibles, on s'attend à ce que 3,5 paire(s) atteigne(nt) au moins ce score par pur hasard (p = 0,971).
 
 | paire | sorti |
 |---|---|
@@ -95,7 +95,7 @@ Test d'ensemble : p = 0,328. Les plus longues absences en ce moment : 6 (46 tira
 | 10 45 | 28 |
 | 15 28 | 28 |
 
-**Les triplets** : 19600 triplets possibles, chacun attendu 1,02 fois en 2004 tirages. Le plus fréquent est sorti 6 fois. Avec autant de triplets possibles, on s'attend à ce que 13,0 triplet(s) atteigne(nt) au moins ce score par pur hasard (p = 1,000).
+**Les triplets** : 19600 triplets possibles, chacun attendu 1,02 fois en 2005 tirages. Le plus fréquent est sorti 6 fois. Avec autant de triplets possibles, on s'attend à ce que 13,0 triplet(s) atteigne(nt) au moins ce score par pur hasard (p = 1,000).
 
 | triplet | sorti |
 |---|---|
@@ -110,9 +110,9 @@ Ton exemple **44 47 49** : sorti 1 fois ensemble, attendu 1,0 (derniers : 2021-0
 
 ## 4. Forme des tirages
 
-Au moins deux numéros qui se suivent (comme 23 24) : 696 tirages sur 2004 (34,7 %), attendu 35,3 % (p = 0,591).
+Au moins deux numéros qui se suivent (comme 23 24) : 696 tirages sur 2005 (34,7 %), attendu 35,3 % (p = 0,580).
 
-Nombre de numéros impairs parmi les 5 (p = 0,314) :
+Nombre de numéros impairs parmi les 5 (p = 0,317) :
 
 | nombre | tirages | attendu |
 |---|---|---|
@@ -120,16 +120,16 @@ Nombre de numéros impairs parmi les 5 (p = 0,314) :
 | 1 | 298 | 299 |
 | 2 | 615 | 653 |
 | 3 | 698 | 653 |
-| 4 | 294 | 299 |
+| 4 | 295 | 299 |
 | 5 | 53 | 50 |
 
-Nombre de numéros de 1 à 25 parmi les 5 (p = 0,743) :
+Nombre de numéros de 1 à 25 parmi les 5 (p = 0,740) :
 
 | nombre | tirages | attendu |
 |---|---|---|
 | 0 | 43 | 50 |
 | 1 | 288 | 299 |
-| 2 | 658 | 653 |
+| 2 | 659 | 653 |
 | 3 | 676 | 653 |
 | 4 | 292 | 299 |
 | 5 | 47 | 50 |
@@ -138,25 +138,25 @@ Nombre de numéros de 1 à 25 parmi les 5 (p = 0,743) :
 
 Somme moyenne attendue : 127,5. On compare selon le jour, la parité de l'année, les années bissextiles, le mois et l'année. La météo n'est pas testée : je n'ai pas de données météo fiables par jour de tirage.
 
-**jour de la semaine** (p = 0,981) :
+**jour de la semaine** (p = 0,980) :
 
 | groupe | tirages | somme moyenne | écart (z) |
 |---|---|---|---|
 | mardi | 814 | 127,4 | -0,05 |
-| vendredi | 1190 | 127,7 | +0,19 |
+| vendredi | 1191 | 127,7 | +0,19 |
 
 **année paire ou impaire** (p = 0,126) :
 
 | groupe | tirages | somme moyenne | écart (z) |
 |---|---|---|---|
-| année paire | 1031 | 126,2 | -1,33 |
+| année paire | 1032 | 126,2 | -1,33 |
 | année impaire | 973 | 129,0 | +1,54 |
 
 **année bissextile ou non** (p = 0,006) :
 
 | groupe | tirages | somme moyenne | écart (z) |
 |---|---|---|---|
-| non bissextile | 1487 | 128,9 | +1,73 |
+| non bissextile | 1488 | 128,9 | +1,73 |
 | bissextile | 517 | 123,8 | -2,71 |
 
 **mois** (p = 0,802) :
@@ -174,7 +174,7 @@ Somme moyenne attendue : 127,5. On compare selon le jour, la parité de l'année
 | septembre | 168 | 125,9 | -0,68 |
 | octobre | 173 | 128,0 | +0,21 |
 | novembre | 161 | 125,9 | -0,66 |
-| décembre | 172 | 126,8 | -0,31 |
+| décembre | 173 | 126,8 | -0,30 |
 
 **année** (p = 0,662) :
 
@@ -202,44 +202,44 @@ Somme moyenne attendue : 127,5. On compare selon le jour, la parité de l'année
 | 2023 | 104 | 132,0 | +1,49 |
 | 2024 | 105 | 125,0 | -0,83 |
 | 2025 | 104 | 134,4 | +2,28 |
-| 2026 | 97 | 127,8 | +0,11 |
+| 2026 | 98 | 127,9 | +0,12 |
 
 ## 6. Étoiles (12 étoiles, depuis le 2016-09-27)
 
-Attendu : 177,3 fois par étoile. Test d'ensemble : p = 0,139. Étoile la plus extrême : p = 0,199. Retards : p = 0,885. Paires d'étoiles : p = 0,041.
+Attendu : 177,5 fois par étoile. Test d'ensemble : p = 0,139. Étoile la plus extrême : p = 0,207. Retards : p = 0,884. Paires d'étoiles : p = 0,041.
 
 | étoile | sortie | fréquence | écart (z) |
 |---|---|---|---|
-| 1 | 157 | 14,8 % | -1,67 |
-| 2 | 206 | 19,4 % | +2,36 |
-| 3 | 199 | 18,7 % | +1,78 |
-| 4 | 161 | 15,1 % | -1,34 |
-| 5 | 167 | 15,7 % | -0,85 |
-| 6 | 192 | 18,0 % | +1,21 |
-| 7 | 167 | 15,7 % | -0,85 |
-| 8 | 179 | 16,8 % | +0,14 |
-| 9 | 178 | 16,7 % | +0,05 |
-| 10 | 169 | 15,9 % | -0,69 |
-| 11 | 169 | 15,9 % | -0,69 |
-| 12 | 184 | 17,3 % | +0,55 |
+| 1 | 158 | 14,8 % | -1,60 |
+| 2 | 206 | 19,3 % | +2,34 |
+| 3 | 200 | 18,8 % | +1,85 |
+| 4 | 161 | 15,1 % | -1,36 |
+| 5 | 167 | 15,7 % | -0,86 |
+| 6 | 192 | 18,0 % | +1,19 |
+| 7 | 167 | 15,7 % | -0,86 |
+| 8 | 179 | 16,8 % | +0,12 |
+| 9 | 178 | 16,7 % | +0,04 |
+| 10 | 169 | 15,9 % | -0,70 |
+| 11 | 169 | 15,9 % | -0,70 |
+| 12 | 184 | 17,3 % | +0,53 |
 
 ## Tous les tests
 
 | test | p |
 |---|---|
-| fréquence des numéros (ensemble) | 0,134 |
-| numéro le plus extrême | 0,123 |
-| retards des numéros | 0,328 |
-| paires de numéros | 0,970 |
+| fréquence des numéros (ensemble) | 0,136 |
+| numéro le plus extrême | 0,121 |
+| retards des numéros | 0,323 |
+| paires de numéros | 0,971 |
 | triplets de numéros | 1,000 |
-| parité des numéros | 0,314 |
-| bas / haut des numéros | 0,743 |
-| numéros consécutifs | 0,591 |
+| parité des numéros | 0,317 |
+| bas / haut des numéros | 0,740 |
+| numéros consécutifs | 0,580 |
 | fréquence des étoiles (ensemble) | 0,139 |
-| étoile la plus extrême | 0,199 |
-| retards des étoiles | 0,885 |
+| étoile la plus extrême | 0,207 |
+| retards des étoiles | 0,884 |
 | paires d'étoiles | 0,041 |
-| somme des numéros selon : jour de la semaine | 0,981 |
+| somme des numéros selon : jour de la semaine | 0,980 |
 | somme des numéros selon : année paire ou impaire | 0,126 |
 | somme des numéros selon : année bissextile ou non | 0,006 |
 | somme des numéros selon : mois | 0,802 |
