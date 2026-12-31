@@ -26,17 +26,17 @@ Picks are committed to this repository before each draw (git history is the time
 
 | method | draws | grids | main hits/grid | triplets+ | any prize |
 |---|---|---|---|---|---|
-| nox | 10 | 20 | 0.600 | 0 | 3 |
-| random | 10 | 20 | 0.450 | 0 | 2 |
-| hot | 10 | 20 | 0.450 | 0 | 2 |
-| cold | 10 | 20 | 0.750 | 0 | 4 |
+| nox | 11 | 22 | 0.591 | 0 | 3 |
+| random | 11 | 22 | 0.455 | 0 | 2 |
+| hot | 11 | 22 | 0.500 | 0 | 2 |
+| cold | 11 | 22 | 0.682 | 0 | 4 |
 
 ## Motifs des tirages (résumé)
 
-2005 tirages analysés. Verdict : conforme au hasard : rien d'anormal, tous les écarts restent ceux que des tirages équitables produisent. Détail complet : [patterns.md](patterns.md).
+2006 tirages analysés. Verdict : conforme au hasard : rien d'anormal, tous les écarts restent ceux que des tirages équitables produisent. Détail complet : [patterns.md](patterns.md).
 
-- Numéro le plus sorti : 44 (231 fois pour 200 attendues) ; le moins sorti : 22 (160 fois).
-- Plus gros écart de tous les tests : « somme des numéros selon : année bissextile ou non », p = 0,006 (corrigé : 0,092).
+- Numéro le plus sorti : 44 (231 fois pour 201 attendues) ; le moins sorti : 22 (160 fois).
+- Plus gros écart de tous les tests : « somme des numéros selon : année bissextile ou non », p = 0,005 (corrigé : 0,089).
 
 ## Draws
 
@@ -52,17 +52,17 @@ registered 2026-12-30T09:17 UTC
 - cold grid 1: 15 20 32 33 38 + 1 7
 - cold grid 2: 1 11 21 43 50 + 3 11
 
-### 2026-12-29 - waiting for the official result
+### 2026-12-29 - result 13 26 35 36 37 + 6 10
 registered 2026-12-26T14:25 UTC
 
-- nox grid 1: 34 41 46 48 49 + 3 7
-- nox grid 2: 36 40 42 45 47 + 5 6
-- random grid 1: 8 28 30 43 49 + 1 9
-- random grid 2: 15 22 26 29 40 + 3 6
-- hot grid 1: 10 13 42 44 48 + 5 10
-- hot grid 2: 5 8 14 17 37 + 2 6
-- cold grid 1: 1 11 15 20 33 + 1 7
-- cold grid 2: 9 21 27 32 50 + 3 4
+- nox grid 1: 34 41 46 48 49 + 3 7 -> 0+0
+- nox grid 2: 36 40 42 45 47 + 5 6 -> 1+1
+- random grid 1: 8 28 30 43 49 + 1 9 -> 0+0
+- random grid 2: 15 22 26 29 40 + 3 6 -> 1+1
+- hot grid 1: 10 13 42 44 48 + 5 10 -> 1+1
+- hot grid 2: 5 8 14 17 37 + 2 6 -> 1+1
+- cold grid 1: 1 11 15 20 33 + 1 7 -> 0+0
+- cold grid 2: 9 21 27 32 50 + 3 4 -> 0+0
 
 ### 2026-12-25 - result 7 16 27 39 41 + 1 3
 registered 2026-12-23T09:05 UTC
